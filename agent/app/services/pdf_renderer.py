@@ -12,11 +12,15 @@ from xhtml2pdf import pisa
 from app.config import PDF_DIR
 from app.services.gst import compute_totals, currency
 
-TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
+APP_DIR = Path(__file__).resolve().parent.parent
+TEMPLATE_DIR = APP_DIR / "templates"
+FONT_DIR = APP_DIR / "assets" / "fonts"
 env = Environment(
     loader=FileSystemLoader(str(TEMPLATE_DIR)),
     autoescape=select_autoescape(["html", "xml"]),
 )
+
+FONT_NAME = "DejaVuSans"
 
 
 def _format_date(value: str | None) -> str:
@@ -67,12 +71,15 @@ def render_invoice_pdf(bundle: dict[str, Any]) -> str:
         hsn_summary=list(hsn_summary.values()),
         currency=currency,
         format_date=_format_date,
+        font_family=FONT_NAME,
+        font_regular=str(FONT_DIR / "DejaVuSans.ttf"),
+        font_bold=str(FONT_DIR / "DejaVuSans-Bold.ttf"),
     )
 
     safe_number = invoice["number"].replace("/", "_")
     pdf_path = PDF_DIR / f"{safe_number}.pdf"
     with pdf_path.open("wb") as output:
-        result = pisa.CreatePDF(html, dest=output)
+        result = pisa.CreatePDF(html, dest=output, encoding="utf-8")
         if result.err:
             raise RuntimeError(f"PDF rendering failed for invoice {invoice['number']}")
 

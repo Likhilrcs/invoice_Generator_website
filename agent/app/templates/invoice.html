@@ -4,64 +4,74 @@
   <meta charset="UTF-8" />
   <title>Invoice {{ invoice.number }}</title>
   <style>
-    body { font-family: Arial, sans-serif; font-size: 12px; color: #111; margin: 24px; }
-    h1 { font-size: 20px; margin: 0 0 8px; }
+    @page { size: a4 portrait; margin: 1.5cm; }
+    @font-face { font-family: {{ font_family }}; src: url({{ font_regular }}); }
+    @font-face { font-family: {{ font_family }}; src: url({{ font_bold }}); font-weight: bold; }
+    body { font-family: {{ font_family }}; font-size: 9pt; color: #111; }
+    h1 { font-size: 13pt; margin: 0 0 4pt; }
     .muted { color: #555; }
-    .grid { display: table; width: 100%; margin-bottom: 16px; }
-    .col { display: table-cell; width: 50%; vertical-align: top; }
     .right { text-align: right; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-    th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
-    th { background: #f5f5f5; }
-    .totals { margin-top: 16px; width: 280px; margin-left: auto; }
-    .totals td { border: none; padding: 4px 8px; }
-    .grand { font-weight: bold; font-size: 14px; border-top: 1px solid #ddd; }
+    table.layout { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
+    table.layout td { border: none; padding: 0; vertical-align: top; width: 50%; }
+    table.data { width: 100%; border-collapse: collapse; margin-top: 8pt; }
+    table.data th, table.data td { border: 1px solid #ddd; padding: 4pt 5pt; text-align: left; }
+    table.data th { background: #f5f5f5; }
+    table.totals { width: 45%; border-collapse: collapse; margin-top: 10pt; }
+    table.totals td { border: none; padding: 2pt 5pt; }
+    tr.grand td { font-weight: bold; font-size: 10pt; border-top: 1px solid #ddd; }
+    .section { margin-top: 12pt; font-weight: bold; }
   </style>
 </head>
 <body>
-  <div class="grid">
-    <div class="col">
-      <div class="muted">From</div>
-      <h1>{{ seller.companyName }}</h1>
-      <div>{{ seller.address }}</div>
-      <div class="muted">GSTIN: {{ seller.gstin }} · {{ seller.email }}</div>
-    </div>
-    <div class="col right">
-      <div class="muted">Tax Invoice</div>
-      <h1>{{ invoice.number }}</h1>
-      <div class="muted">Place of supply: {{ invoice.placeOfSupply }}</div>
-      <div class="muted">
-        Supply type:
-        {% if invoice.isExport %}Export / Zero-rated
-        {% elif totals.intraState %}Intra-state
-        {% else %}Inter-state{% endif %}
-      </div>
-    </div>
-  </div>
+  <table class="layout">
+    <tr>
+      <td>
+        <div class="muted">From</div>
+        <h1>{{ seller.companyName }}</h1>
+        <div>{{ seller.address }}</div>
+        <div class="muted">GSTIN: {{ seller.gstin }}</div>
+        <div class="muted">{{ seller.email }}{% if seller.phone %} · {{ seller.phone }}{% endif %}</div>
+      </td>
+      <td class="right">
+        <div class="muted">Tax Invoice</div>
+        <h1>{{ invoice.number }}</h1>
+        <div class="muted">Place of supply: {{ invoice.placeOfSupply }}</div>
+        <div class="muted">
+          Supply type:
+          {%- if invoice.isExport %} Export / Zero-rated
+          {%- elif totals.intraState %} Intra-state
+          {%- else %} Inter-state{% endif %}
+        </div>
+      </td>
+    </tr>
+  </table>
 
-  <div class="grid">
-    <div class="col">
-      <div class="muted">Bill to</div>
-      <strong>{{ buyer.name }}</strong>
-      <div>{{ buyer.billingAddress }}</div>
-      {% if buyer.gstin %}<div class="muted">GSTIN: {{ buyer.gstin }}</div>{% endif %}
-    </div>
-    <div class="col right">
-      <div>Invoice date: {{ format_date(invoice.invoiceDate) }}</div>
-      <div>Due date: {{ format_date(invoice.dueDate) }}</div>
-    </div>
-  </div>
+  <table class="layout">
+    <tr>
+      <td>
+        <div class="muted">Bill to</div>
+        <strong>{{ buyer.name }}</strong>
+        <div>{{ buyer.billingAddress }}</div>
+        {% if buyer.gstin %}<div class="muted">GSTIN: {{ buyer.gstin }}</div>{% endif %}
+        {% if buyer.email %}<div class="muted">{{ buyer.email }}</div>{% endif %}
+      </td>
+      <td class="right">
+        <div>Invoice date: {{ format_date(invoice.invoiceDate) }}</div>
+        <div>Due date: {{ format_date(invoice.dueDate) }}</div>
+      </td>
+    </tr>
+  </table>
 
-  <table>
+  <table class="data">
     <thead>
       <tr>
         <th>#</th>
         <th>Description</th>
         <th>HSN</th>
         <th>Qty</th>
-        <th>Rate</th>
-        <th>GST %</th>
-        <th>Amount</th>
+        <th class="right">Rate</th>
+        <th class="right">GST %</th>
+        <th class="right">Amount</th>
       </tr>
     </thead>
     <tbody>
@@ -69,11 +79,11 @@
       <tr>
         <td>{{ loop.index }}</td>
         <td>{{ item.description }}</td>
-        <td>{{ item.hsn or '—' }}</td>
+        <td>{{ item.hsn or '-' }}</td>
         <td>{{ item.qty }} {{ item.unit }}</td>
-        <td>{{ currency(item.rate) }}</td>
-        <td>{{ item.gstRate }}%</td>
-        <td>{{ currency(item.qty * item.rate) }}</td>
+        <td class="right">{{ currency(item.rate) }}</td>
+        <td class="right">{{ item.gstRate }}%</td>
+        <td class="right">{{ currency(item.qty * item.rate) }}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -93,8 +103,32 @@
     <tr class="grand"><td>Grand total</td><td class="right">{{ currency(totals.grandTotal) }}</td></tr>
   </table>
 
+  <div class="section">HSN / SAC summary</div>
+  <table class="data">
+    <thead>
+      <tr>
+        <th>HSN</th>
+        <th class="right">Taxable value</th>
+        <th class="right">CGST</th>
+        <th class="right">SGST</th>
+        <th class="right">IGST</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in hsn_summary %}
+      <tr>
+        <td>{{ row.hsn }}</td>
+        <td class="right">{{ currency(row.taxable) }}</td>
+        <td class="right">{{ currency(row.cgst) }}</td>
+        <td class="right">{{ currency(row.sgst) }}</td>
+        <td class="right">{{ currency(row.igst) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
   {% if invoice.notes %}
-  <p class="muted" style="margin-top: 24px;">Notes: {{ invoice.notes }}</p>
+  <p class="muted" style="margin-top: 14pt;">Notes: {{ invoice.notes }}</p>
   {% endif %}
 </body>
 </html>
